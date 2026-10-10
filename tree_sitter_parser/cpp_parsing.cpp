@@ -6,6 +6,7 @@
 #include <tree_sitter/api.h>
 #include "rabin_karp.hpp"
 #include "winnowing.hpp"
+#include "scoring.hpp"
 
 using namespace std;
 
@@ -66,9 +67,9 @@ void traverseAndAnonymize(TSNode node, string_view source, string &output)
 // 3. Main Execution Pipeline
 int main(int argc, char *argv[])
 {
-    if (argc < 2)
-    {
-        cerr << "Usage: " << argv[0] << " <path_to_cpp_file>\n";
+
+    if (argc < 3) {
+        cerr << "Usage: " << argv[0] << " <file1.cpp> <file2.cpp>\n";
         return 1;
     }
 
@@ -125,12 +126,39 @@ int main(int argc, char *argv[])
     cout << "\n--- Winnowing Fingerprints ---\n";
     for (const Fingerprint &fingerprint : fingerprints)
     {
-        cout << "Hash: " << fingerprint.hashValue
+        cout << "Hash: " << fingerprint.hash
              << ", Position: " << fingerprint.position << '\n';
     }
 
-    // Clean up memory
+    // 1. Save File 1's fingerprints
+    vector<Fingerprint> file1Fingerprints = fingerprints;
+
+    // 2. Process File 2
+    string file2Path = argv[2]; 
+    string file2Content = readFileIntoString(file2Path);
+
+    if (file2Content.empty()) {
+        cerr << "Error: Could not read second file.\n";
+        return 1;
+    }
+
+    TSTree *tree2 = ts_parser_parse_string(parser, NULL, file2Content.c_str(), file2Content.length());
+    string tokenizedOutput2 = "";
+    traverseAndAnonymize(ts_tree_root_node(tree2), string_view(file2Content), tokenizedOutput2);
+
+    vector<long long> hashes2 = rabinKarp.computeRollingHashes(tokenizedOutput2, k);
+    vector<Fingerprint> file2Fingerprints = winnowing.generateFingerprints(hashes2, windowSize);
+
+    // 3. Scoring & JSON Output
+    double jaccardScore = calculateJaccardSimilarity(file1Fingerprints, file2Fingerprints);
+    vector<MatchBlock> matches = findLCSBlocks(file1Fingerprints, file2Fingerprints);
+
+    cout << "\n--- Final JSON Output ---\n";
+    outputJSON(argv[1], argv[2], jaccardScore, matches);
+
+    // 4. Clean up memory for both trees
     ts_tree_delete(tree);
+    ts_tree_delete(tree2);
     ts_parser_delete(parser);
 
     return 0;

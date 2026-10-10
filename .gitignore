@@ -4,3 +4,5 @@ tree-sitter
 tree-sitter-cpp
 .vscode
 build
+cpp_parser.o
+cpp_scanner.o
