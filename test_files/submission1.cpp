@@ -1,22 +1,38 @@
 #include <iostream>
-using namespace std;
+#include <vector>
 
-struct Node {
-    int data;
-    Node* next;
-};
+int findIndex(const std::vector<int> &values, int target)
+{
+    int left = 0;
+    int right = static_cast<int>(values.size()) - 1;
 
-void insertFront(Node** head, int newData) {
-    Node* newNode = new Node();
-    newNode->data = newData;
-    newNode->next = (*head);
-    (*head) = newNode;
+    while (left <= right)
+    {
+        int middle = left + (right - left) / 2;
+
+        if (values[middle] == target)
+        {
+            return middle;
+        }
+
+        if (values[middle] < target)
+        {
+            left = middle + 1;
+        }
+        else
+        {
+            right = middle - 1;
+        }
+    }
+
+    return -1;
 }
 
-int main() {
-    Node* head = nullptr;
-    insertFront(&head, 10);
-    insertFront(&head, 20);
-    cout << "Nodes inserted." << endl;
+int main()
+{
+    std::vector<int> numbers = {4, 9, 15, 23, 31, 42};
+    int target = 23;
+
+    std::cout << findIndex(numbers, target) << '\n';
     return 0;
 }

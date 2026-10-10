@@ -1,29 +1,48 @@
 #include <iostream>
-using namespace std;
+#include <vector>
 
-// Structure for the linked list element
-struct ListNode {
-    int value;
-    ListNode* link;
-};
+std::vector<bool> markPrimes(int limit)
+{
+    std::vector<bool> prime(limit + 1, true);
 
-/* 
-   This function adds a new element to the beginning of the list.
-   It takes a double pointer to prevent pass-by-value issues.
-*/
-void addAtBeginning(ListNode** start, int val) {
-    ListNode* temp = new ListNode();
-    temp->value = val;
-    temp->link = (*start); // point to current start
-    (*start) = temp; // update start to new node
+    if (limit >= 0)
+    {
+        prime[0] = false;
+    }
+    if (limit >= 1)
+    {
+        prime[1] = false;
+    }
+
+    for (int factor = 2; factor * factor <= limit; ++factor)
+    {
+        if (!prime[factor])
+        {
+            continue;
+        }
+
+        for (int multiple = factor * factor; multiple <= limit; multiple += factor)
+        {
+            prime[multiple] = false;
+        }
+    }
+
+    return prime;
 }
 
-int main() {
-    ListNode* start = nullptr;
-    addAtBeginning(&start, 10);
-    addAtBeginning(&start, 20);
-    
-    cout << "Nodes inserted." << endl;
-    
+int main()
+{
+    const int limit = 42;
+    std::vector<bool> prime = markPrimes(limit);
+
+    for (int value = 2; value <= limit; ++value)
+    {
+        if (prime[value])
+        {
+            std::cout << value << ' ';
+        }
+    }
+
+    std::cout << '\n';
     return 0;
 }

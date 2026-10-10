@@ -3,6 +3,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <iomanip>
 #include <tree_sitter/api.h>
 #include "rabin_karp.hpp"
 #include "winnowing.hpp"
@@ -46,12 +47,16 @@ void traverseAndAnonymize(TSNode node, string_view source, string &output)
     {
         if (typeStr == "identifier" || typeStr == "type_identifier" || typeStr == "field_identifier")
         {
+            if (!output.empty())
+                output += ' ';
             output += "<ID>";
         }
         else
         {
             uint32_t start = ts_node_start_byte(node);
             uint32_t end = ts_node_end_byte(node);
+            if (!output.empty())
+                output += ' ';
             output += source.substr(start, end - start);
         }
         return;
@@ -68,7 +73,8 @@ void traverseAndAnonymize(TSNode node, string_view source, string &output)
 int main(int argc, char *argv[])
 {
 
-    if (argc < 3) {
+    if (argc < 3)
+    {
         cerr << "Usage: " << argv[0] << " <file1.cpp> <file2.cpp>\n";
         return 1;
     }
@@ -80,8 +86,6 @@ int main(int argc, char *argv[])
     {
         return 1; // Exit if file read failed
     }
-
-    cout << "Successfully ingested file: " << filePath << "\n";
 
     // Initialize the Tree-sitter parser
     TSParser *parser = ts_parser_new();
@@ -102,20 +106,11 @@ int main(int argc, char *argv[])
     // Traverse the tree to generate the structural string
     traverseAndAnonymize(rootNode, sourceView, tokenizedOutput);
 
-    cout << "\n--- Tokenized Output ---\n"
-         << tokenizedOutput << "\n";
-
     // Generate rolling hashes for k-character windows.
     RabinKarp rabinKarp;
     const int k = 5;
     vector<long long> hashes =
         rabinKarp.computeRollingHashes(tokenizedOutput, k);
-
-    cout << "\n--- Rabin-Karp Hashes ---\n";
-    for (size_t i = 0; i < hashes.size(); ++i)
-    {
-        cout << "Position " << i << ": " << hashes[i] << '\n';
-    }
 
     // Select representative hashes from each rolling-hash window.
     Winnowing winnowing;
@@ -123,21 +118,15 @@ int main(int argc, char *argv[])
     vector<Fingerprint> fingerprints =
         winnowing.generateFingerprints(hashes, windowSize);
 
-    cout << "\n--- Winnowing Fingerprints ---\n";
-    for (const Fingerprint &fingerprint : fingerprints)
-    {
-        cout << "Hash: " << fingerprint.hashValue
-             << ", Position: " << fingerprint.position << '\n';
-    }
-
     // 1. Save File 1's fingerprints
     vector<Fingerprint> file1Fingerprints = fingerprints;
 
     // 2. Process File 2
-    string file2Path = argv[2]; 
+    string file2Path = argv[2];
     string file2Content = readFileIntoString(file2Path);
 
-    if (file2Content.empty()) {
+    if (file2Content.empty())
+    {
         cerr << "Error: Could not read second file.\n";
         return 1;
     }
@@ -149,18 +138,8 @@ int main(int argc, char *argv[])
     vector<long long> hashes2 = rabinKarp.computeRollingHashes(tokenizedOutput2, k);
     vector<Fingerprint> file2Fingerprints = winnowing.generateFingerprints(hashes2, windowSize);
 
-    // 3. Scoring & JSON Output
-    // 3. Scoring & JSON Output
     double jaccardScore = calculateJaccardSimilarity(file1Fingerprints, file2Fingerprints);
-    vector<MatchBlock> matches = findLCSBlocks(file1Fingerprints, file2Fingerprints);
-
-    // Print the final percentage clearly to the terminal
-    cout << "\n========================================\n";
-    cout << "FINAL PLAGIARISM SCORE: " << jaccardScore << "%\n";
-    cout << "========================================\n";
-
-    cout << "\n--- Final JSON Output ---\n";
-    outputJSON(argv[1], argv[2], jaccardScore, matches);
+    cout << fixed << setprecision(2) << jaccardScore << "/100\n";
 
     // 4. Clean up memory for both trees
     ts_tree_delete(tree);
