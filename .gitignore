@@ -3,3 +3,4 @@ detector.exe
 tree-sitter
 tree-sitter-cpp
 .vscode
+build
