@@ -1,35 +1,43 @@
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <tree_sitter/api.h>
 
 using namespace std;
 
-// Declare the external C++ language grammar provided by tree-sitter-cpp
+// Declare the external C++ language grammar
 extern "C" const TSLanguage *tree_sitter_cpp();
 
-// Recursive function to traverse the AST and build the fingerprinted string
+// 1. File Ingestion
+string readFileIntoString(const string& filePath) {
+    ifstream fileStream(filePath);
+    if (!fileStream.is_open()) {
+        cerr << "Error: Could not open or find file at " << filePath << "\n";
+        return "";
+    }
+    stringstream buffer;
+    buffer << fileStream.rdbuf();
+    fileStream.close();
+    return buffer.str();
+}
+
+// 2. Tree-Sitter Traversal and Anonymization
 void traverseAndAnonymize(TSNode node, string_view source, string& output) {
     if (ts_node_is_null(node)) return;
 
     const char* nodeType = ts_node_type(node);
     string typeStr(nodeType);
 
-    // 1. Skip comments entirely
-    if (typeStr == "comment") {
-        return; 
-    }
+    if (typeStr == "comment") return; 
 
     uint32_t childCount = ts_node_child_count(node);
 
-    // 2. Base Case: Leaf nodes contain the actual text/tokens
     if (childCount == 0) {
-        // If the token is a user-defined name, anonymize it
         if (typeStr == "identifier" || typeStr == "type_identifier" || typeStr == "field_identifier") {
             output += "<ID>";
         } else {
-            // Otherwise, it is a structural keyword (if, return, +, {)
-            // Extract the exact text from the raw source code
             uint32_t start = ts_node_start_byte(node);
             uint32_t end = ts_node_end_byte(node);
             output += source.substr(start, end - start);
@@ -37,48 +45,49 @@ void traverseAndAnonymize(TSNode node, string_view source, string& output) {
         return;
     }
 
-    // 3. Recursive Step: Traverse all children
     for (uint32_t i = 0; i < childCount; i++) {
         TSNode child = ts_node_child(node, i);
         traverseAndAnonymize(child, source, output);
     }
 }
 
-int main() {
-    // Example student submission
-    string rawCode = R"(
-        #include <iostream>
-        using namespace std;
+// 3. Main Execution Pipeline
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        cerr << "Usage: " << argv[0] << " <path_to_cpp_file>\n";
+        return 1;
+    }
 
-        /* This function calculates the sum */
-        int calculateSum(int a, int b) {
-            int result = a + b; // add a and b
-            return result;
-        }
-    )";
+    string filePath = argv[1];
+    string fileContent = readFileIntoString(filePath);
+    
+    if (fileContent.empty()) {
+        return 1; // Exit if file read failed
+    }
+
+    cout << "Successfully ingested file: " << filePath << "\n";
 
     // Initialize the Tree-sitter parser
     TSParser *parser = ts_parser_new();
     ts_parser_set_language(parser, tree_sitter_cpp());
 
-    // Generate the Abstract Syntax Tree
+    // Generate the AST from the ingested file content
     TSTree *tree = ts_parser_parse_string(
         parser, 
         NULL, 
-        rawCode.c_str(), 
-        rawCode.length()
+        fileContent.c_str(), 
+        fileContent.length()
     );
 
-    // Get the root node of the tree
     TSNode rootNode = ts_tree_root_node(tree);
 
     string tokenizedOutput = "";
-    string_view sourceView(rawCode);
+    string_view sourceView(fileContent);
 
-    // Traverse the tree to generate the clean string
+    // Traverse the tree to generate the structural string
     traverseAndAnonymize(rootNode, sourceView, tokenizedOutput);
 
-    cout << "--- Tokenized AST Output ---\n" << tokenizedOutput << "\n";
+    cout << "\n--- Tokenized Output ---\n" << tokenizedOutput << "\n";
 
     // Clean up memory
     ts_tree_delete(tree);
