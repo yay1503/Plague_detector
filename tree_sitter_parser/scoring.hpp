@@ -7,12 +7,6 @@
 
 using namespace std;
 
-// Structure to hold the hash and its original byte position in the code
-struct Fingerprint {
-    uint64_t hash;
-    size_t position;
-};
-
 // Structure to store exact block match indices for the frontend diff viewer
 struct MatchBlock {
     size_t startPos1;
@@ -24,21 +18,22 @@ struct MatchBlock {
 
 // 1. Jaccard Similarity Calculation
 double calculateJaccardSimilarity(const vector<Fingerprint>& file1, const vector<Fingerprint>& file2) {
-    unordered_set<uint64_t> hashesFile1;
+    // Changed uint64_t to long long to match the winnowing.hpp struct definition
+    unordered_set<long long> hashesFile1;
     
     for (const auto& fp : file1) {
-        hashesFile1.insert(fp.hash);
+        hashesFile1.insert(fp.hashValue);
     }
 
     size_t intersectionCount = 0;
-    unordered_set<uint64_t> seenInFile2;
+    unordered_set<long long> seenInFile2;
 
     for (const auto& fp : file2) {
         // Count only unique matching hashes to prevent inflated scores from repeating boilerplate
-        if (hashesFile1.find(fp.hash) != hashesFile1.end() && 
-            seenInFile2.find(fp.hash) == seenInFile2.end()) {
+        if (hashesFile1.find(fp.hashValue) != hashesFile1.end() && 
+            seenInFile2.find(fp.hashValue) == seenInFile2.end()) {
             intersectionCount++;
-            seenInFile2.insert(fp.hash);
+            seenInFile2.insert(fp.hashValue);
         }
     }
 
@@ -49,6 +44,7 @@ double calculateJaccardSimilarity(const vector<Fingerprint>& file1, const vector
 }
 
 // 2. Longest Common Subsequence (LCS) Match Finding
+// 2. Longest Common Subsequence (LCS) Match Finding
 vector<MatchBlock> findLCSBlocks(const vector<Fingerprint>& file1, const vector<Fingerprint>& file2) {
     size_t n = file1.size();
     size_t m = file2.size();
@@ -57,24 +53,32 @@ vector<MatchBlock> findLCSBlocks(const vector<Fingerprint>& file1, const vector<
     vector<vector<size_t>> dp(n + 1, vector<size_t>(m + 1, 0));
     vector<MatchBlock> matches;
     
-    size_t maxLength = 0;
+    // Filter out random collisions by requiring at least 5 contiguous matching fingerprints
+    const size_t MIN_MATCH_LENGTH = 5; 
     
+    // Step A: Build the matrix
     for (size_t i = 1; i <= n; ++i) {
         for (size_t j = 1; j <= m; ++j) {
-            if (file1[i - 1].hash == file2[j - 1].hash) {
+            if (file1[i - 1].hashValue == file2[j - 1].hashValue) {
                 dp[i][j] = dp[i - 1][j - 1] + 1;
+            }
+        }
+    }
+    
+    // Step B: Extract only the maximal blocks
+    for (size_t i = 1; i <= n; ++i) {
+        for (size_t j = 1; j <= m; ++j) {
+            // Check if we reached the end of a contiguous matching sequence
+            if (dp[i][j] >= MIN_MATCH_LENGTH && 
+               (i == n || j == m || file1[i].hashValue != file2[j].hashValue)) {
                 
-                // Group contiguous matches into blocks
-                if (dp[i][j] > maxLength) {
-                    MatchBlock block;
-                    // Calculate start and end byte positions based on fingerprint index
-                    block.startPos1 = file1[i - dp[i][j]].position;
-                    block.endPos1 = file1[i - 1].position;
-                    block.startPos2 = file2[j - dp[i][j]].position;
-                    block.endPos2 = file2[j - 1].position;
-                    block.matchLength = dp[i][j];
-                    matches.push_back(block);
-                }
+                MatchBlock block;
+                block.startPos1 = file1[i - dp[i][j]].position;
+                block.endPos1 = file1[i - 1].position;
+                block.startPos2 = file2[j - dp[i][j]].position;
+                block.endPos2 = file2[j - 1].position;
+                block.matchLength = dp[i][j];
+                matches.push_back(block);
             }
         }
     }

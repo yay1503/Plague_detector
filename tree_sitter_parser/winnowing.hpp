@@ -35,7 +35,7 @@ public:
                 long long minHash = hashes[minIndex];
 
                 if (minIndex != lastAddedPosition) {
-                    fingerprints.push_back(Fingerprint{static_cast<uint64_t>(minHash), static_cast<size_t>(minIndex)});
+                    fingerprints.push_back(Fingerprint{minHash, minIndex});
                     lastAddedPosition = minIndex;
                 }
             }

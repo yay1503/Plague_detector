@@ -126,7 +126,7 @@ int main(int argc, char *argv[])
     cout << "\n--- Winnowing Fingerprints ---\n";
     for (const Fingerprint &fingerprint : fingerprints)
     {
-        cout << "Hash: " << fingerprint.hash
+        cout << "Hash: " << fingerprint.hashValue
              << ", Position: " << fingerprint.position << '\n';
     }
 
@@ -150,8 +150,14 @@ int main(int argc, char *argv[])
     vector<Fingerprint> file2Fingerprints = winnowing.generateFingerprints(hashes2, windowSize);
 
     // 3. Scoring & JSON Output
+    // 3. Scoring & JSON Output
     double jaccardScore = calculateJaccardSimilarity(file1Fingerprints, file2Fingerprints);
     vector<MatchBlock> matches = findLCSBlocks(file1Fingerprints, file2Fingerprints);
+
+    // Print the final percentage clearly to the terminal
+    cout << "\n========================================\n";
+    cout << "FINAL PLAGIARISM SCORE: " << jaccardScore << "%\n";
+    cout << "========================================\n";
 
     cout << "\n--- Final JSON Output ---\n";
     outputJSON(argv[1], argv[2], jaccardScore, matches);
