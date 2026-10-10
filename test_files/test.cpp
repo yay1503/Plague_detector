@@ -9,7 +9,7 @@ using namespace std;
  */
 int addNumbers(int a, int b) {
     // Return the sum
-    return a + b;
+    return a +  b;
 }
 
 int main() {
