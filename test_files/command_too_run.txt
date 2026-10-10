@@ -1,0 +1,2 @@
+g++ file_management.cpp -o detector
+.\detector.exe test_files/test.cpp
