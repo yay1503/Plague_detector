@@ -4,6 +4,8 @@
 #include <string>
 #include <string_view>
 #include <tree_sitter/api.h>
+#include "rabin_karp.hpp"
+#include "winnowing.hpp"
 
 using namespace std;
 
@@ -11,9 +13,11 @@ using namespace std;
 extern "C" const TSLanguage *tree_sitter_cpp();
 
 // 1. File Ingestion
-string readFileIntoString(const string& filePath) {
+string readFileIntoString(const string &filePath)
+{
     ifstream fileStream(filePath);
-    if (!fileStream.is_open()) {
+    if (!fileStream.is_open())
+    {
         cerr << "Error: Could not open or find file at " << filePath << "\n";
         return "";
     }
@@ -24,20 +28,27 @@ string readFileIntoString(const string& filePath) {
 }
 
 // 2. Tree-Sitter Traversal and Anonymization
-void traverseAndAnonymize(TSNode node, string_view source, string& output) {
-    if (ts_node_is_null(node)) return;
+void traverseAndAnonymize(TSNode node, string_view source, string &output)
+{
+    if (ts_node_is_null(node))
+        return;
 
-    const char* nodeType = ts_node_type(node);
+    const char *nodeType = ts_node_type(node);
     string typeStr(nodeType);
 
-    if (typeStr == "comment") return; 
+    if (typeStr == "comment")
+        return;
 
     uint32_t childCount = ts_node_child_count(node);
 
-    if (childCount == 0) {
-        if (typeStr == "identifier" || typeStr == "type_identifier" || typeStr == "field_identifier") {
+    if (childCount == 0)
+    {
+        if (typeStr == "identifier" || typeStr == "type_identifier" || typeStr == "field_identifier")
+        {
             output += "<ID>";
-        } else {
+        }
+        else
+        {
             uint32_t start = ts_node_start_byte(node);
             uint32_t end = ts_node_end_byte(node);
             output += source.substr(start, end - start);
@@ -45,23 +56,27 @@ void traverseAndAnonymize(TSNode node, string_view source, string& output) {
         return;
     }
 
-    for (uint32_t i = 0; i < childCount; i++) {
+    for (uint32_t i = 0; i < childCount; i++)
+    {
         TSNode child = ts_node_child(node, i);
         traverseAndAnonymize(child, source, output);
     }
 }
 
 // 3. Main Execution Pipeline
-int main(int argc, char* argv[]) {
-    if (argc < 2) {
+int main(int argc, char *argv[])
+{
+    if (argc < 2)
+    {
         cerr << "Usage: " << argv[0] << " <path_to_cpp_file>\n";
         return 1;
     }
 
     string filePath = argv[1];
     string fileContent = readFileIntoString(filePath);
-    
-    if (fileContent.empty()) {
+
+    if (fileContent.empty())
+    {
         return 1; // Exit if file read failed
     }
 
@@ -73,11 +88,10 @@ int main(int argc, char* argv[]) {
 
     // Generate the AST from the ingested file content
     TSTree *tree = ts_parser_parse_string(
-        parser, 
-        NULL, 
-        fileContent.c_str(), 
-        fileContent.length()
-    );
+        parser,
+        NULL,
+        fileContent.c_str(),
+        fileContent.length());
 
     TSNode rootNode = ts_tree_root_node(tree);
 
@@ -87,7 +101,33 @@ int main(int argc, char* argv[]) {
     // Traverse the tree to generate the structural string
     traverseAndAnonymize(rootNode, sourceView, tokenizedOutput);
 
-    cout << "\n--- Tokenized Output ---\n" << tokenizedOutput << "\n";
+    cout << "\n--- Tokenized Output ---\n"
+         << tokenizedOutput << "\n";
+
+    // Generate rolling hashes for k-character windows.
+    RabinKarp rabinKarp;
+    const int k = 5;
+    vector<long long> hashes =
+        rabinKarp.computeRollingHashes(tokenizedOutput, k);
+
+    cout << "\n--- Rabin-Karp Hashes ---\n";
+    for (size_t i = 0; i < hashes.size(); ++i)
+    {
+        cout << "Position " << i << ": " << hashes[i] << '\n';
+    }
+
+    // Select representative hashes from each rolling-hash window.
+    Winnowing winnowing;
+    const int windowSize = 4;
+    vector<Fingerprint> fingerprints =
+        winnowing.generateFingerprints(hashes, windowSize);
+
+    cout << "\n--- Winnowing Fingerprints ---\n";
+    for (const Fingerprint &fingerprint : fingerprints)
+    {
+        cout << "Hash: " << fingerprint.hashValue
+             << ", Position: " << fingerprint.position << '\n';
+    }
 
     // Clean up memory
     ts_tree_delete(tree);
