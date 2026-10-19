@@ -1,3 +1,0 @@
-C:/Users/JAY/OneDrive/Desktop/DSA_project_test/plaguerism/build/CMakeFiles/cpp_parsing.dir
-C:/Users/JAY/OneDrive/Desktop/DSA_project_test/plaguerism/build/CMakeFiles/edit_cache.dir
-C:/Users/JAY/OneDrive/Desktop/DSA_project_test/plaguerism/build/CMakeFiles/rebuild_cache.dir
