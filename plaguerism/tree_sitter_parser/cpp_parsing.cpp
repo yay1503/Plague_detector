@@ -37,14 +37,14 @@ void traverseAndAnonymize(TSNode node, string_view source, string &output)
     string typeStr(nodeType);
 
     // STRATEGY 2: Strip Punctuation, Comments, and Boilerplate Syntax
-    if (typeStr == "comment" || typeStr == "{" || typeStr == "}" || 
-        typeStr == "(" || typeStr == ")" || typeStr == "[" || typeStr == "]" || 
+    if (typeStr == "comment" || typeStr == "{" || typeStr == "}" ||
+        typeStr == "(" || typeStr == ")" || typeStr == "[" || typeStr == "]" ||
         typeStr == ";" || typeStr == "," || typeStr == "." || typeStr == ":" ||
-        typeStr == "preproc_include" || typeStr == "preproc_def" || 
+        typeStr == "preproc_include" || typeStr == "preproc_def" ||
         typeStr == "using_declaration" || typeStr == "primitive_type" ||
-        typeStr == "return" || typeStr == "namespace") 
+        typeStr == "return_statement" || typeStr == "namespace_definition")
     {
-        return; 
+        return;
     }
 
     uint32_t childCount = ts_node_child_count(node);
@@ -131,15 +131,19 @@ int main(int argc, char *argv[])
         for (size_t j = i + 1; j < parsedFiles.size(); ++j)
         {
             double jaccardScore = calculateJaccardSimilarity(parsedFiles[i].fingerprints, parsedFiles[j].fingerprints);
+            double containmentScore = calculateContainmentSimilarity(parsedFiles[i].fingerprints, parsedFiles[j].fingerprints);
+            double combinedScore = calculateCombinedSimilarity(jaccardScore, containmentScore);
             vector<MatchBlock> matches = findLCSBlocks(parsedFiles[i].fingerprints, parsedFiles[j].fingerprints);
             
-            totalScore += jaccardScore;
+            totalScore += combinedScore;
             pairCount++;
             
             pairResults.push_back({
                 parsedFiles[i].filename, 
                 parsedFiles[j].filename, 
-                jaccardScore, 
+                jaccardScore,
+                containmentScore,
+                combinedScore,
                 matches
             });
         }

@@ -25,40 +25,76 @@ struct PairResult
 {
     string file1Name;
     string file2Name;
+    double jaccardScore;
+    double containmentScore;
     double similarityScore;
     vector<MatchBlock> matchBlocks;
 };
 
-// 1. Jaccard Similarity Calculation
-double calculateJaccardSimilarity(const vector<Fingerprint> &file1, const vector<Fingerprint> &file2)
+struct FingerprintSets
 {
     unordered_set<long long> hashesFile1;
     unordered_set<long long> hashesFile2;
+};
 
+FingerprintSets buildFingerprintSets(const vector<Fingerprint> &file1,
+                                     const vector<Fingerprint> &file2)
+{
+    FingerprintSets sets;
     for (const auto &fp : file1)
     {
-        hashesFile1.insert(fp.hashValue);
+        sets.hashesFile1.insert(fp.hashValue);
     }
-
     for (const auto &fp : file2)
     {
-        hashesFile2.insert(fp.hashValue);
+        sets.hashesFile2.insert(fp.hashValue);
     }
+    return sets;
+}
 
+size_t countFingerprintIntersection(const FingerprintSets &sets)
+{
     size_t intersectionCount = 0;
-    for (long long hash : hashesFile1)
+    for (long long hash : sets.hashesFile1)
     {
-        if (hashesFile2.find(hash) != hashesFile2.end())
+        if (sets.hashesFile2.find(hash) != sets.hashesFile2.end())
         {
             intersectionCount++;
         }
     }
+    return intersectionCount;
+}
 
-    size_t unionCount = hashesFile1.size() + hashesFile2.size() - intersectionCount;
+// 1. Jaccard Similarity Calculation
+double calculateJaccardSimilarity(const vector<Fingerprint> &file1, const vector<Fingerprint> &file2)
+{
+    FingerprintSets sets = buildFingerprintSets(file1, file2);
+    size_t intersectionCount = countFingerprintIntersection(sets);
+
+    size_t unionCount = sets.hashesFile1.size() + sets.hashesFile2.size() - intersectionCount;
 
     if (unionCount == 0)
         return 0.0;
     return (static_cast<double>(intersectionCount) / unionCount) * 100.0;
+}
+
+// Measures how much of the smaller fingerprint set is present in the other file.
+double calculateContainmentSimilarity(const vector<Fingerprint> &file1,
+                                      const vector<Fingerprint> &file2)
+{
+    FingerprintSets sets = buildFingerprintSets(file1, file2);
+    size_t smallerSetSize = min(sets.hashesFile1.size(), sets.hashesFile2.size());
+
+    if (smallerSetSize == 0)
+        return 0.0;
+
+    size_t intersectionCount = countFingerprintIntersection(sets);
+    return (static_cast<double>(intersectionCount) / smallerSetSize) * 100.0;
+}
+
+double calculateCombinedSimilarity(double jaccardScore, double containmentScore)
+{
+    return (0.4 * jaccardScore) + (0.6 * containmentScore);
 }
 
 string similarityLabel(double score)
@@ -128,6 +164,8 @@ void outputMultiJSON(double overallScore, const vector<PairResult> &results)
         cout << "    {\n";
         cout << "      \"file1\": \"" << res.file1Name << "\",\n";
         cout << "      \"file2\": \"" << res.file2Name << "\",\n";
+        cout << "      \"jaccard_score\": " << res.jaccardScore << ",\n";
+        cout << "      \"containment_score\": " << res.containmentScore << ",\n";
         cout << "      \"similarity_score\": " << res.similarityScore << ",\n";
         cout << "      \"similarity_label\": \"" << similarityLabel(res.similarityScore) << "\",\n";
         cout << "      \"matches\": [\n";
