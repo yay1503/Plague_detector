@@ -1,0 +1,12 @@
+# ninja log v6
+60	522	8141188432033442	CMakeFiles/cpp_parsing.dir/tree-sitter-cpp/src/scanner.c.obj	5cead02ffc511a99
+52	2249	8141188431942154	CMakeFiles/cpp_parsing.dir/tree-sitter-cpp/src/parser.c.obj	d7c88517fbed1882
+41	4228	8141188431834140	CMakeFiles/cpp_parsing.dir/tree_sitter_parser/cpp_parsing.cpp.obj	9692cf63e0a5075
+45	5662	8141188431883295	CMakeFiles/cpp_parsing.dir/tree-sitter/lib/src/lib.c.obj	160079a8a14a2436
+5663	5818	8141188488059161	cpp_parsing.exe	57231e45f786a21d
+65	926	8141192721646621	CMakeFiles/cpp_parsing.dir/tree_sitter_parser/cpp_parsing.cpp.obj	9692cf63e0a5075
+926	1046	8141192730272714	cpp_parsing.exe	57231e45f786a21d
+41	745	8141205611370617	CMakeFiles/cpp_parsing.dir/tree_sitter_parser/cpp_parsing.cpp.obj	9692cf63e0a5075
+745	873	8141205618410949	cpp_parsing.exe	57231e45f786a21d
+37	712	8141205782577675	CMakeFiles/cpp_parsing.dir/tree_sitter_parser/cpp_parsing.cpp.obj	9692cf63e0a5075
+712	837	8141205789320037	cpp_parsing.exe	57231e45f786a21d
