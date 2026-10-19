@@ -1,48 +1,25 @@
 #include <iostream>
-#include <vector>
+using namespace std;
 
-std::vector<bool> markPrimes(int limit)
-{
-    std::vector<bool> prime(limit + 1, true);
-
-    if (limit >= 0)
-    {
-        prime[0] = false;
-    }
-    if (limit >= 1)
-    {
-        prime[1] = false;
-    }
-
-    for (int factor = 2; factor * factor <= limit; ++factor)
-    {
-        if (!prime[factor])
-        {
-            continue;
-        }
-
-        for (int multiple = factor * factor; multiple <= limit; multiple += factor)
-        {
-            prime[multiple] = false;
+// Student 2: Blatant Plagiarism 
+// (Renamed variables and added comments, but exact same AST structure)
+void sortItems(int items[], int total) {
+    for (int outer = 0; outer < total - 1; outer++) {
+        for (int inner = 0; inner < total - outer - 1; inner++) {
+            if (items[inner] > items[inner + 1]) {
+                // Perform the swap
+                int hold = items[inner];
+                items[inner] = items[inner + 1];
+                items[inner + 1] = hold;
+            }
         }
     }
-
-    return prime;
 }
 
-int main()
-{
-    const int limit = 42;
-    std::vector<bool> prime = markPrimes(limit);
-
-    for (int value = 2; value <= limit; ++value)
-    {
-        if (prime[value])
-        {
-            std::cout << value << ' ';
-        }
-    }
-
-    std::cout << '\n';
+int main() {
+    int values[] = {64, 34, 25, 12, 22, 11, 90};
+    int len = sizeof(values) / sizeof(values[0]);
+    sortItems(values, len);
+    cout << "Sorted array" << endl;
     return 0;
 }

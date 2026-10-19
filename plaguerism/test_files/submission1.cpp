@@ -1,38 +1,23 @@
 #include <iostream>
-#include <vector>
+using namespace std;
 
-int findIndex(const std::vector<int> &values, int target)
-{
-    int left = 0;
-    int right = static_cast<int>(values.size()) - 1;
-
-    while (left <= right)
-    {
-        int middle = left + (right - left) / 2;
-
-        if (values[middle] == target)
-        {
-            return middle;
-        }
-
-        if (values[middle] < target)
-        {
-            left = middle + 1;
-        }
-        else
-        {
-            right = middle - 1;
+// Student 1: Original Bubble Sort Implementation
+void bubbleSort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                int temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
         }
     }
-
-    return -1;
 }
 
-int main()
-{
-    std::vector<int> numbers = {4, 9, 15, 23, 31, 42};
-    int target = 23;
-
-    std::cout << findIndex(numbers, target) << '\n';
+int main() {
+    int data[] = {64, 34, 25, 12, 22, 11, 90};
+    int size = sizeof(data) / sizeof(data[0]);
+    bubbleSort(data, size);
+    cout << "Sorted array" << endl;
     return 0;
 }

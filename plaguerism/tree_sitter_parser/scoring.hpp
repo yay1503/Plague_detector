@@ -10,7 +10,7 @@
 
 using namespace std;
 
-// Structure to store exact block match indices for the frontend diff viewer
+// Structure to store exact block match indices
 struct MatchBlock
 {
     size_t startPos1;
@@ -18,6 +18,15 @@ struct MatchBlock
     size_t startPos2;
     size_t endPos2;
     size_t matchLength;
+};
+
+// Structure to store the comparison results between two specific files
+struct PairResult 
+{
+    string file1Name;
+    string file2Name;
+    double similarityScore;
+    vector<MatchBlock> matchBlocks;
 };
 
 // 1. Jaccard Similarity Calculation
@@ -64,20 +73,16 @@ string similarityLabel(double score)
 }
 
 // 2. Longest Common Subsequence (LCS) Match Finding
-// 2. Longest Common Subsequence (LCS) Match Finding
 vector<MatchBlock> findLCSBlocks(const vector<Fingerprint> &file1, const vector<Fingerprint> &file2)
 {
     size_t n = file1.size();
     size_t m = file2.size();
 
-    // DP matrix to find the longest continuous matching blocks
     vector<vector<size_t>> dp(n + 1, vector<size_t>(m + 1, 0));
     vector<MatchBlock> matches;
 
-    // Filter out random collisions by requiring at least 5 contiguous matching fingerprints
     const size_t MIN_MATCH_LENGTH = 5;
 
-    // Step A: Build the matrix
     for (size_t i = 1; i <= n; ++i)
     {
         for (size_t j = 1; j <= m; ++j)
@@ -89,16 +94,13 @@ vector<MatchBlock> findLCSBlocks(const vector<Fingerprint> &file1, const vector<
         }
     }
 
-    // Step B: Extract only the maximal blocks
     for (size_t i = 1; i <= n; ++i)
     {
         for (size_t j = 1; j <= m; ++j)
         {
-            // Check if we reached the end of a contiguous matching sequence
             if (dp[i][j] >= MIN_MATCH_LENGTH &&
                 (i == n || j == m || file1[i].hashValue != file2[j].hashValue))
             {
-
                 MatchBlock block;
                 block.startPos1 = file1[i - dp[i][j]].position;
                 block.endPos1 = file1[i - 1].position;
@@ -113,24 +115,35 @@ vector<MatchBlock> findLCSBlocks(const vector<Fingerprint> &file1, const vector<
     return matches;
 }
 
-// 3. JSON Output Formatting
-void outputJSON(const string &file1Name, const string &file2Name, double similarityScore, const vector<MatchBlock> &matchBlocks)
+// 3. Multi-File JSON Output Formatting
+void outputMultiJSON(double overallScore, const vector<PairResult> &results)
 {
     cout << "{\n";
-    cout << "  \"file1\": \"" << file1Name << "\",\n";
-    cout << "  \"file2\": \"" << file2Name << "\",\n";
-    cout << "  \"similarity_score\": " << similarityScore << ",\n";
-    cout << "  \"similarity_label\": \"" << similarityLabel(similarityScore) << "\",\n";
-    cout << "  \"matches\": [\n";
+    cout << "  \"overall_score\": " << overallScore << ",\n";
+    cout << "  \"pair_comparisons\": [\n";
 
-    for (size_t i = 0; i < matchBlocks.size(); ++i)
+    for (size_t k = 0; k < results.size(); ++k)
     {
+        const auto& res = results[k];
         cout << "    {\n";
-        cout << "      \"file1_start\": " << matchBlocks[i].startPos1 << ",\n";
-        cout << "      \"file1_end\": " << matchBlocks[i].endPos1 << ",\n";
-        cout << "      \"file2_start\": " << matchBlocks[i].startPos2 << ",\n";
-        cout << "      \"file2_end\": " << matchBlocks[i].endPos2 << "\n";
-        cout << "    }" << (i < matchBlocks.size() - 1 ? "," : "") << "\n";
+        cout << "      \"file1\": \"" << res.file1Name << "\",\n";
+        cout << "      \"file2\": \"" << res.file2Name << "\",\n";
+        cout << "      \"similarity_score\": " << res.similarityScore << ",\n";
+        cout << "      \"similarity_label\": \"" << similarityLabel(res.similarityScore) << "\",\n";
+        cout << "      \"matches\": [\n";
+
+        for (size_t i = 0; i < res.matchBlocks.size(); ++i)
+        {
+            cout << "        {\n";
+            cout << "          \"file1_start\": " << res.matchBlocks[i].startPos1 << ",\n";
+            cout << "          \"file1_end\": " << res.matchBlocks[i].endPos1 << ",\n";
+            cout << "          \"file2_start\": " << res.matchBlocks[i].startPos2 << ",\n";
+            cout << "          \"file2_end\": " << res.matchBlocks[i].endPos2 << "\n";
+            cout << "        }" << (i < res.matchBlocks.size() - 1 ? "," : "") << "\n";
+        }
+
+        cout << "      ]\n";
+        cout << "    }" << (k < results.size() - 1 ? "," : "") << "\n";
     }
 
     cout << "  ]\n";
