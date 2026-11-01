@@ -1,0 +1,6 @@
+# ninja log v6
+84	336	8152588970001367	CMakeFiles/cpp_parsing.dir/tree-sitter-cpp/src/scanner.c.obj	5cead02ffc511a99
+67	2184	8152588969841349	CMakeFiles/cpp_parsing.dir/tree_sitter_parser/cpp_parsing.cpp.obj	9692cf63e0a5075
+79	2194	8152588969961380	CMakeFiles/cpp_parsing.dir/tree-sitter-cpp/src/parser.c.obj	d7c88517fbed1882
+71	3435	8152588969881548	CMakeFiles/cpp_parsing.dir/tree-sitter/lib/src/lib.c.obj	160079a8a14a2436
+3436	3594	8152589003533244	cpp_parsing.exe	57231e45f786a21d
