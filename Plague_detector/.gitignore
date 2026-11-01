@@ -1,0 +1,9 @@
+output
+detector.exe
+tree-sitter
+tree-sitter-cpp
+build
+dist
+node_modules
+.output
+.wrangler
