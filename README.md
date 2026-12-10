@@ -204,3 +204,9 @@ You can invoke the compiled binary directly with two or more `.cpp` file paths:
 ```sh
 ./build/cpp_parsing.exe ./plaguerism/test_files/submission1.cpp ./plaguerism/test_files/submission2.cpp ./plaguerism/test_files/submission3.cpp
 ```
+
+## Contributors
+
+- Jay Patil
+- Pranjal Gupta
+
